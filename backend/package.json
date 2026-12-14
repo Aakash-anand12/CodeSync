@@ -1,0 +1,29 @@
+{
+  "name": "codesync-backend",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "CodeSync backend: Express REST API and Socket.IO rooms, kept in memory",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "test": "node --test --test-timeout=15000 tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14",
+    "socket.io-client": "^4.8.4"
+  },
+  "overrides": {
+    "minimatch": "^11.0.13"
+  }
+}
