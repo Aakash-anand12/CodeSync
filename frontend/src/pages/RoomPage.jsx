@@ -9,7 +9,7 @@ import JoinRoomCard from '../components/room/JoinRoomCard.jsx';
 import RoomHeader from '../components/room/RoomHeader.jsx';
 import MembersList from '../components/room/MembersList.jsx';
 import ActivityFeed from '../components/room/ActivityFeed.jsx';
-import EditorPlaceholder from '../components/room/EditorPlaceholder.jsx';
+import EditorPanel from '../components/editor/EditorPanel.jsx';
 import RoomMessage from '../components/room/RoomMessage.jsx';
 import ChatPanel from '../components/chat/ChatPanel.jsx';
 import { useRoomConnection } from '../hooks/useRoomConnection.js';
@@ -142,7 +142,7 @@ function Room({ rawRoomId }) {
       <div className="flex flex-col gap-5">
         <RoomHeader roomId={roomId} status={status} onLeave={handleLeave} />
         <div className="grid gap-5 lg:grid-cols-[1fr_22rem]">
-          <EditorPlaceholder />
+          <EditorPanel roomId={roomId} />
           <aside className="flex flex-col gap-5">
             <MembersList members={members} selfId={self.id} unreadByPeer={chat.unreadByPeer} onMessage={chat.openPrivate} />
             <ChatPanel chat={chat} selfId={self.id} connected={status === 'connected'} />
