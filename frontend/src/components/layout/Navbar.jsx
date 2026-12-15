@@ -21,7 +21,7 @@ export default function Navbar() {
       )}
     >
       <Container className="flex h-16 items-center justify-between">
-        <Logo />
+        <Logo credit />
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
           {NAV_LINKS.map((link) => (
