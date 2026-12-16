@@ -11,4 +11,9 @@ export const EVENTS = Object.freeze({
   USER_LEFT: 'room:user-left',
   CHAT_MESSAGE: 'chat:message',
   PRIVATE_MESSAGE: 'private:message',
+  // both ways: real-time editing (binary y-protocols messages)
+  YJS_SYNC: 'yjs:sync',
+  YJS_AWARENESS: 'yjs:awareness',
+  // server -> client
+  YJS_RESYNC: 'yjs:resync',
 });

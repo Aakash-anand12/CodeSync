@@ -25,7 +25,7 @@ export function createServer(options = {}) {
 
   const close = () =>
     new Promise((resolve) => {
-      roomManager.stopCleanup();
+      roomManager.shutdown();
       io.close(() => resolve());
     });
 

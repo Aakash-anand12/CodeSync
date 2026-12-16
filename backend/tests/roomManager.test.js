@@ -5,14 +5,16 @@ import { ROOM_ID_PATTERN, generateRoomId } from '../src/utils/roomId.js';
 import { validateRoomId, validateUsername } from '../src/utils/validation.js';
 
 describe('room ids', () => {
-  it('are 6 readable characters and unique across many rooms', () => {
+  it('are 6 readable characters and almost never repeat', () => {
+    // 32^6 possible ids: in 5000 draws a repeat is rare but possible (about 1%), and
+    // createRoom() retries on a repeat, so only the rate is checked here.
     const ids = new Set();
     for (let i = 0; i < 5000; i += 1) {
       const id = generateRoomId();
       assert.match(id, ROOM_ID_PATTERN);
       ids.add(id);
     }
-    assert.equal(ids.size, 5000);
+    assert.ok(ids.size >= 4990, `${5000 - ids.size} repeats`);
   });
 });
 

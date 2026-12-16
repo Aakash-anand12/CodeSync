@@ -21,6 +21,7 @@ export function useRoomConnection(roomId, { onActivity } = {}) {
   const [error, setError] = useState(null);
   const [socket, setSocket] = useState(null); // for features such as chat that need the live connection
   const [history, setHistory] = useState(null); // { roomMessages, privateMessages } from the latest (re)join
+  const [joinCount, setJoinCount] = useState(0); // goes up after every successful (re)join, so features can resync
 
   const teardown = useCallback(() => {
     const socket = socketRef.current;
@@ -65,6 +66,7 @@ export function useRoomConnection(roomId, { onActivity } = {}) {
             setMembers(res.members);
             setHistory({ roomMessages: res.roomMessages ?? [], privateMessages: res.privateMessages ?? [] });
             setStatus('connected');
+            setJoinCount((n) => n + 1);
             resolve({ ok: true });
             return undefined;
           });
@@ -111,5 +113,5 @@ export function useRoomConnection(roomId, { onActivity } = {}) {
   // Disconnect when leaving the page or switching rooms.
   useEffect(() => teardown, [roomId, teardown]);
 
-  return { status, self, members, error, join, leave, socket, history };
+  return { status, self, members, error, join, leave, socket, history, joinCount };
 }

@@ -1,55 +1,50 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { DEFAULT_LANGUAGE, LANGUAGES, downloadFileName, getLanguage } from '../constants/languages.js';
+import { downloadFileName, getLanguage } from '../constants/languages.js';
 import { downloadTextFile } from '../lib/download.js';
-
-const storageKey = (roomId) => `codesync:editor:${roomId}`;
-
-const templates = () => Object.fromEntries(LANGUAGES.map((l) => [l.id, l.template]));
-
-/** Restores this tab's code for the room, so a page refresh does not lose work. */
-function loadSaved(roomId) {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(storageKey(roomId)));
-    if (saved && typeof saved.codeByLanguage === 'object') {
-      return {
-        language: getLanguage(saved.language).id,
-        codeByLanguage: { ...templates(), ...saved.codeByLanguage },
-      };
-    }
-  } catch {
-    /* ignore broken storage */
-  }
-  return { language: DEFAULT_LANGUAGE, codeByLanguage: templates() };
-}
+import { codeText } from './useCollaboration.js';
 
 /**
- * Local editor state for Phase 3. Each language keeps its own code, starting from its
- * template, so switching languages never throws work away. Phase 4 replaces this local
- * state with shared, real-time state.
+ * Editor actions on top of the room's shared document (see useCollaboration).
+ * The code itself lives in Yjs and Monaco is bound to it, so this hook only reads it
+ * (for the status bar and downloads) and makes whole-document edits (clear, reset).
  */
-export function useCodeEditor(roomId) {
-  const [state, setState] = useState(() => loadSaved(roomId));
+export function useCodeEditor(roomId, collab) {
+  const { doc, languageId, setLanguageId } = collab;
+  const language = getLanguage(languageId);
   const editorRef = useRef(null);
-  const language = getLanguage(state.language);
-  const code = state.codeByLanguage[language.id] ?? '';
+  const [code, setCode] = useState('');
 
   useEffect(() => {
-    try {
-      sessionStorage.setItem(storageKey(roomId), JSON.stringify(state));
-    } catch {
-      /* storage full or blocked: the editor still works */
-    }
-  }, [roomId, state]);
+    if (!doc) return undefined;
+    const text = codeText(doc, language.id);
+    const read = () => setCode(text.toString());
+    read();
+    text.observe(read);
+    return () => text.unobserve(read);
+  }, [doc, language.id]);
 
-  const setCode = useCallback(
-    (next) => setState((s) => ({ ...s, codeByLanguage: { ...s.codeByLanguage, [s.language]: next } })),
-    [],
+  /** Replaces the whole document. Goes through Monaco when possible, so Ctrl+Z can undo it. */
+  const replaceAll = useCallback(
+    (next) => {
+      const editor = editorRef.current;
+      const model = editor?.getModel();
+      if (model && model.uri.path.endsWith(`main.${language.extension}`)) {
+        editor.pushUndoStop();
+        editor.executeEdits('codesync', [{ range: model.getFullModelRange(), text: next }]);
+        editor.pushUndoStop();
+      } else if (doc) {
+        const text = codeText(doc, language.id);
+        doc.transact(() => {
+          text.delete(0, text.length);
+          text.insert(0, next);
+        });
+      }
+    },
+    [doc, language.extension, language.id],
   );
 
-  const setLanguage = useCallback((id) => setState((s) => ({ ...s, language: getLanguage(id).id })), []);
-
-  const resetToTemplate = useCallback(() => setCode(language.template), [language.template, setCode]);
-  const clear = useCallback(() => setCode(''), [setCode]);
+  const resetToTemplate = useCallback(() => replaceAll(language.template), [language.template, replaceAll]);
+  const clear = useCallback(() => replaceAll(''), [replaceAll]);
 
   const download = useCallback(() => {
     downloadTextFile(downloadFileName(language.id, roomId), code);
@@ -70,14 +65,12 @@ export function useCodeEditor(roomId) {
   return {
     language,
     code,
-    setCode,
-    setLanguage,
+    setLanguage: setLanguageId,
     resetToTemplate,
     clear,
     download,
     format,
     onMount,
-    isTemplate: code === language.template,
     isEmpty: code.length === 0,
   };
 }

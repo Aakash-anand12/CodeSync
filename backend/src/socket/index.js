@@ -2,6 +2,7 @@ import { Server } from 'socket.io';
 import { corsOptions, isAllowedOrigin } from '../config/cors.js';
 import { registerRoomHandlers } from './roomHandlers.js';
 import { registerChatHandlers } from './chatHandlers.js';
+import { registerCollabHandlers } from './collabHandlers.js';
 
 /** Attaches Socket.IO to the HTTP server and wires up all socket handlers. */
 export function createSocketServer(httpServer, { roomManager }) {
@@ -18,6 +19,7 @@ export function createSocketServer(httpServer, { roomManager }) {
   io.on('connection', (socket) => {
     registerRoomHandlers(io, socket, roomManager);
     registerChatHandlers(io, socket, roomManager);
+    registerCollabHandlers(io, socket, roomManager);
   });
 
   return io;

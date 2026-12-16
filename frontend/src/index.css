@@ -62,3 +62,26 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Live cursors of other people in the editor (y-monaco). Colours come from RemoteCursorStyles. */
+.yRemoteSelectionHead {
+  position: absolute;
+  height: 100%;
+  border-left: 2px solid;
+  box-sizing: border-box;
+}
+.yRemoteSelectionHead::after {
+  position: absolute;
+  top: -1.25em;
+  left: -2px;
+  padding: 0 5px;
+  border-radius: 4px 4px 4px 0;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.25em;
+  color: #0b0d14;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 10;
+}

@@ -8,7 +8,8 @@ const MEMBER_COLORS = ['#f472b6', '#34d399', '#818cf8', '#fbbf24', '#38bdf8', '#
 /**
  * Keeps every room in server memory (no database).
  *
- * room   = { id, createdAt, emptySince, members: Map<socketId, member>, identities, privateMessages }
+ * room   = { id, createdAt, emptySince, members: Map<socketId, member>, identities, privateMessages, collab }
+ *          (collab: the room's shared code document, see collab/roomDocument.js)
  * member = { id, socketId, sessionId, username, color, joinedAt }
  *
  * `member.id` is a random public id; socket ids and session ids never leave the server.
@@ -79,6 +80,7 @@ export class RoomManager {
     const room = this.rooms.get(roomId);
     if (!room) return false;
     for (const socketId of room.members.keys()) this.socketRooms.delete(socketId);
+    room.collab?.destroy();
     return this.rooms.delete(roomId);
   }
 
@@ -130,6 +132,7 @@ export class RoomManager {
     if (replacedSocketId) {
       room.members.delete(replacedSocketId);
       this.socketRooms.delete(replacedSocketId);
+      room.collab?.removeSocket(replacedSocketId);
     }
 
     const member = {
@@ -157,6 +160,7 @@ export class RoomManager {
     if (!room || !member) return null;
 
     room.members.delete(socketId);
+    room.collab?.removeSocket(socketId); // its live cursors disappear for everyone else
     const isEmpty = room.members.size === 0;
     if (isEmpty) room.emptySince = this.now();
     return { roomId, member: this.toPublicMember(member), isEmpty };
@@ -238,6 +242,7 @@ export class RoomManager {
     const deleted = [];
     for (const room of this.rooms.values()) {
       if (room.members.size === 0 && room.emptySince !== null && now - room.emptySince >= this.emptyRoomTtlMs) {
+        room.collab?.destroy(); // the shared code goes with the room
         this.rooms.delete(room.id);
         deleted.push(room.id);
       }
@@ -257,6 +262,12 @@ export class RoomManager {
   stopCleanup() {
     if (this.cleanupTimer) clearInterval(this.cleanupTimer);
     this.cleanupTimer = null;
+  }
+
+  /** Server shutdown: stops timers and frees every room's shared document. */
+  shutdown() {
+    this.stopCleanup();
+    for (const room of this.rooms.values()) room.collab?.destroy();
   }
 
   /* ---------- shapes sent to clients ---------- */

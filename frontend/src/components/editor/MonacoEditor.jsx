@@ -1,6 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Editor from '@monaco-editor/react';
-import '../../lib/monacoSetup.js';
+import * as Y from 'yjs';
+import { monaco } from '../../lib/monacoSetup.js';
+import { createMonacoBinding } from '../../lib/collab/createMonacoBinding.js';
 import Spinner from '../ui/Spinner.jsx';
 
 const OPTIONS = {
@@ -28,31 +30,47 @@ const OPTIONS = {
 };
 
 /**
- * The Monaco editor itself. Loaded lazily (see EditorPanel) because Monaco is large.
- * Code state lives in the parent; this component only displays and reports edits.
- * `path` gives every language its own Monaco model, so each keeps its own undo history.
+ * The Monaco editor, bound to a shared Y.Text with y-monaco. Loaded lazily (see
+ * EditorPanel) because Monaco is large.
+ *
+ * `path` gives every language its own Monaco model; when it changes, the binding moves
+ * to the new model and that language's shared text. Undo and redo only undo your own
+ * edits (Y.UndoManager), never someone else's.
  */
-export default function MonacoEditor({ path, language, tabSize, value, onChange, onMount }) {
-  const editorRef = useRef(null);
+export default function MonacoEditor({ path, language, tabSize, ytext, awareness, onMount }) {
+  const [editor, setEditor] = useState(null);
+  const undoRef = useRef(null);
 
-  // Runs after the wrapper has switched models, so the new model gets the right indent.
+  // Runs after the wrapper has switched models (child effects run first).
   useEffect(() => {
-    editorRef.current?.getModel()?.updateOptions({ tabSize, indentSize: tabSize, insertSpaces: true });
-  }, [path, tabSize]);
+    const model = editor?.getModel();
+    if (!model || !ytext) return undefined;
+    model.updateOptions({ tabSize, indentSize: tabSize, insertSpaces: true });
+    const binding = createMonacoBinding(ytext, model, editor, awareness);
+    const undo = new Y.UndoManager(ytext, { trackedOrigins: new Set([binding]) });
+    undoRef.current = undo;
+    return () => {
+      undo.destroy();
+      binding.destroy();
+      if (undoRef.current === undo) undoRef.current = null;
+    };
+  }, [editor, path, ytext, awareness, tabSize]);
 
-  const handleMount = (editor, monaco) => {
-    editorRef.current = editor;
-    editor.getModel()?.updateOptions({ tabSize, indentSize: tabSize, insertSpaces: true });
-    onMount?.(editor, monaco);
+  const handleMount = (instance) => {
+    const { KeyMod, KeyCode } = monaco;
+    instance.addCommand(KeyMod.CtrlCmd | KeyCode.KeyZ, () => undoRef.current?.undo());
+    instance.addCommand(KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.KeyZ, () => undoRef.current?.redo());
+    instance.addCommand(KeyMod.CtrlCmd | KeyCode.KeyY, () => undoRef.current?.redo());
+    setEditor(instance);
+    onMount?.(instance);
   };
 
   return (
     <Editor
       path={path}
       language={language}
-      value={value}
+      defaultValue=""
       theme="codesync-dark"
-      onChange={(next) => onChange(next ?? '')}
       onMount={handleMount}
       options={OPTIONS}
       loading={

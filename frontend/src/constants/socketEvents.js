@@ -9,4 +9,7 @@ export const SOCKET_EVENTS = Object.freeze({
   USER_LEFT: 'room:user-left',
   CHAT_MESSAGE: 'chat:message',
   PRIVATE_MESSAGE: 'private:message',
+  YJS_SYNC: 'yjs:sync',
+  YJS_AWARENESS: 'yjs:awareness',
+  YJS_RESYNC: 'yjs:resync',
 });

@@ -15,6 +15,7 @@ import ChatPanel from '../components/chat/ChatPanel.jsx';
 import { useRoomConnection } from '../hooks/useRoomConnection.js';
 import { useCreateRoom } from '../hooks/useCreateRoom.js';
 import { useChat } from '../hooks/useChat.js';
+import { useCollaboration } from '../hooks/useCollaboration.js';
 import { isValidRoomCode } from '../lib/roomCode.js';
 import { saveUsername } from '../lib/session.js';
 import { roomApi } from '../services/api.js';
@@ -61,7 +62,8 @@ function Room({ rawRoomId }) {
     [addActivity, toast],
   );
 
-  const { status, self, members, error, join, leave, socket, history } = useRoomConnection(roomId, { onActivity });
+  const { status, self, members, error, join, leave, socket, history, joinCount } = useRoomConnection(roomId, { onActivity });
+  const collab = useCollaboration({ socket, joinCount, self });
   const chat = useChat({
     socket,
     self,
@@ -142,7 +144,7 @@ function Room({ rawRoomId }) {
       <div className="flex flex-col gap-5">
         <RoomHeader roomId={roomId} status={status} onLeave={handleLeave} />
         <div className="grid gap-5 lg:grid-cols-[1fr_22rem]">
-          <EditorPanel roomId={roomId} />
+          <EditorPanel roomId={roomId} collab={collab} connected={status === 'connected'} />
           <aside className="flex flex-col gap-5">
             <MembersList members={members} selfId={self.id} unreadByPeer={chat.unreadByPeer} onMessage={chat.openPrivate} />
             <ChatPanel chat={chat} selfId={self.id} connected={status === 'connected'} />
